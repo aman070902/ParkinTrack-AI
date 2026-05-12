@@ -1,0 +1,187 @@
+import React from "react";
+
+const workflowSteps = [
+  {
+    tool: "Prompt Opinion Agent",
+    input: "Ask for a Parkinson's weekly summary.",
+    output: "Routes the request to ParkinTrack MCP tools.",
+    safety: "Frames output as tracking support, not diagnosis."
+  },
+  {
+    tool: "get_patient_context",
+    input: "{ patientId, fhirServerUrl?, fhirToken? }",
+    output: "Demo patient, active medications, report window, available logs.",
+    safety: "Uses synthetic demo data when FHIR context is missing."
+  },
+  {
+    tool: "get_medication_adherence_summary",
+    input: "{ patientId, days: 7 }",
+    output: "Taken, delayed, skipped, and missed dose counts with adherence percent.",
+    safety: "Does not recommend medication changes."
+  },
+  {
+    tool: "get_symptom_trend_summary",
+    input: "{ patientId, days: 7 }",
+    output: "Average severity, symptom counts, motor-state patterns.",
+    safety: "Labels patient-entered logs as trend-only context."
+  },
+  {
+    tool: "get_movement_test_summary",
+    input: "{ patientId, limit: 5 }",
+    output: "Movement score trend plus FHIR-style Observation resources.",
+    safety: "Webcam movement tests are journaling observations, not diagnostic motor exams."
+  },
+  {
+    tool: "generate_clinician_handoff_summary",
+    input: "{ patientId, days: 7 }",
+    output: "Clinician-ready handoff with discussion points and safety disclaimer.",
+    safety: "Includes licensed-clinician review disclaimer."
+  }
+];
+
+const auditTrail = [
+  ["get_patient_context", "Synthetic demo patient, medications, report window", "Patient context packet", "Synthetic Data Only badge applied"],
+  ["get_medication_adherence_summary", "Dose logs grouped by status", "Adherence trend summary", "No dosage advice"],
+  ["get_symptom_trend_summary", "Symptom logs and motor states", "Severity trend summary", "Trend-only interpretation"],
+  ["get_movement_test_summary", "Webcam movement test records", "FHIR-style Observations", "Not a diagnostic motor exam"],
+  ["generate_clinician_handoff_summary", "Medication, symptom, movement summaries", "Visit-ready handoff", "Clinician review disclaimer"]
+];
+
+const fhirObservation = {
+  resourceType: "Observation",
+  status: "final",
+  code: {
+    text: "ParkinTrack AI movement test score"
+  },
+  subject: {
+    reference: "Patient/demo"
+  },
+  effectiveDateTime: "2026-05-11T14:30:00.000Z",
+  valueQuantity: {
+    value: 72,
+    unit: "score",
+    code: "0-100"
+  },
+  interpretation: [{ text: "Moderate" }],
+  component: [
+    { code: { text: "Tremor level" }, valueString: "Moderate" },
+    { code: { text: "Result confidence" }, valueString: "High" },
+    { code: { text: "Quality flags" }, valueString: "none" }
+  ]
+};
+
+export default function AgentDemo() {
+  return (
+    <div className="page-stack agent-demo-page">
+      <header className="page-header hero-panel agent-hero">
+        <div>
+          <p className="eyebrow">MCP Superpower Demo</p>
+          <h2>Agent-ready Parkinson's weekly handoff workflow</h2>
+          <p>
+            ParkinTrack AI exposes medication adherence, symptom trends, webcam movement Observations, and clinician handoff generation through MCP tools for Prompt Opinion and A2A healthcare agents.
+          </p>
+        </div>
+        <div className="synthetic-badge">
+          <span>Synthetic Data Only</span>
+          <p>Demo flows use seeded patient data unless a complete SMART/FHIR context is supplied.</p>
+        </div>
+      </header>
+
+      <section className="agent-flow">
+        {workflowSteps.map((step, index) => (
+          <article className="agent-tool-card" key={step.tool}>
+            <div className="agent-step-number">{index + 1}</div>
+            <p className="eyebrow">{index === 0 ? "Agent request" : "MCP tool"}</p>
+            <h3>{step.tool}</h3>
+            <dl>
+              <div>
+                <dt>Input</dt>
+                <dd>{step.input}</dd>
+              </div>
+              <div>
+                <dt>Output</dt>
+                <dd>{step.output}</dd>
+              </div>
+              <div>
+                <dt>Safety note</dt>
+                <dd>{step.safety}</dd>
+              </div>
+            </dl>
+          </article>
+        ))}
+      </section>
+
+      <section className="agent-two-column">
+        <section className="panel">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">FHIR-style output</p>
+              <h2>Movement Observation example</h2>
+            </div>
+            <span>Observation</span>
+          </div>
+          <pre className="code-card">{JSON.stringify(fhirObservation, null, 2)}</pre>
+        </section>
+
+        <section className="panel insight">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">Clinician handoff preview</p>
+              <h2>Weekly summary generated by agent</h2>
+            </div>
+            <span>Review-ready</span>
+          </div>
+          <div className="handoff-list">
+            <p><strong>Medication adherence:</strong> Taken, delayed, skipped, and missed dose counts summarized for the report window.</p>
+            <p><strong>Skipped/delayed doses:</strong> Highlighted as tracking signals for discussion, not dosing recommendations.</p>
+            <p><strong>Symptom severity trend:</strong> Average severity and high-severity events shown with symptom type context.</p>
+            <p><strong>Movement score trend:</strong> Webcam movement scores compared across morning, afternoon, and evening entries.</p>
+            <p><strong>Medication-response insight:</strong> Trend-only comparison of movement tests near dose logs.</p>
+            <p><strong>Discussion points:</strong> Bring adherence, symptom, movement, quality flags, sleep, stress, and activity context to the visit.</p>
+          </div>
+          <p className="safety-note">This is not a diagnosis. Review with a licensed clinician.</p>
+        </section>
+      </section>
+
+      <section className="panel">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">Agent Audit Trail</p>
+            <h2>Tool calls and safety guardrails</h2>
+          </div>
+          <span>Judge-visible trace</span>
+        </div>
+        <div className="audit-table">
+          <div className="audit-row audit-header">
+            <span>Tool called</span>
+            <span>Data used</span>
+            <span>Output generated</span>
+            <span>Safety guardrail applied</span>
+          </div>
+          {auditTrail.map(([tool, data, output, safety]) => (
+            <div className="audit-row" key={tool}>
+              <span>{tool}</span>
+              <span>{data}</span>
+              <span>{output}</span>
+              <span>{safety}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel synthetic-explainer">
+        <div>
+          <p className="eyebrow">SHARP/FHIR readiness</p>
+          <h2>Optional EHR context fields</h2>
+          <p>
+            MCP tools accept <code>fhirServerUrl</code>, <code>fhirToken</code>, and <code>patientId</code>. If any are missing, ParkinTrack falls back to synthetic demo data so judges can run the workflow locally without accessing protected health information.
+          </p>
+        </div>
+        <div className="synthetic-badge compact">
+          <span>Synthetic Data Only</span>
+          <p>No real patient data is required for this demo.</p>
+        </div>
+      </section>
+    </div>
+  );
+}

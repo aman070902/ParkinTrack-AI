@@ -1,0 +1,20 @@
+{
+  "name": "parkintrack-ai-mcp-server",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Streamable HTTP MCP server for ParkinTrack — Prompt Opinion and agent integrations.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node src/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "express": "^4.21.2",
+    "zod": "^3.24.1"
+  }
+}
